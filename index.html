@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mein Kalender</title>
+<meta name="theme-color" content="#f9b4cf">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{--rosa:#f9b4cf;--hell:#ffe3ed;--pink:#c2185b;--ink:#3a1023;--leise:#8a5a6e;--linie:#f6d3e0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:16px/1.4 Figtree,Roboto,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--pink);outline-offset:-2px}
+#app{height:100%;display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+header{background:var(--rosa);padding:10px 12px 0}
+.top{display:flex;align-items:center;gap:8px}
+.top svg{width:40px;height:40px;flex:none}
+h1{margin:0;flex:1;font-size:clamp(23px,6.6vw,34px);line-height:1.05;font-weight:700}
+h1 span{font-weight:400}
+.top button{height:44px;min-width:40px;border-radius:22px;font-weight:600}
+.top button:disabled{opacity:.3}
+#heute{background:#fff;padding:0 15px}
+.pf{font-size:30px;line-height:1}
+.wt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:8px -12px 0;padding:0 4px 7px;text-align:center;font-size:14px;font-weight:600}
+footer{text-align:center;font-size:13px;color:var(--leise);padding:0;border-top:1px solid var(--linie)}
+#stand{width:100%;min-height:44px}
+</style>
+<header>
+  <div class="top">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="#ec5f95"/><rect x="18" y="24" width="60" height="54" rx="10" fill="#fff"/><path d="M18 42V34a10 10 0 0 1 10-10h40a10 10 0 0 1 10 10v8z" fill="#ffc9dc"/><rect x="31" y="15" width="7" height="17" rx="3.5" fill="#fff"/><rect x="58" y="15" width="7" height="17" rx="3.5" fill="#fff"/><g fill="#f9b4cf"><circle cx="32" cy="53" r="4.5"/><circle cx="48" cy="53" r="4.5"/><circle cx="64" cy="53" r="4.5"/><circle cx="32" cy="67" r="4.5"/></g><circle cx="48" cy="67" r="6" fill="#c2185b"/></svg>
+    <h1 id="titel" aria-live="polite"></h1>
+    <button id="zur" class="pf" aria-label="Voriger Monat">‹</button>
+    <button id="heute">Heute</button>
+    <button id="vor" class="pf" aria-label="Nächster Monat">›</button>
+  </div>
+  <div class="wt"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+</header>
+<style>
+#monate{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#monate::-webkit-scrollbar{display:none}
+.m{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);padding:0 4px}
+.t{position:relative;border-top:1px solid var(--linie);padding:3px 1px;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+.t:nth-child(-n+7){border-top:0}
+.t.we{background:#fff7fa}
+.tag{position:absolute;inset:0;width:100%;height:100%}
+.t b{width:27px;height:27px;line-height:27px;margin:0 auto;border-radius:50%;text-align:center;font-weight:500;font-size:16px;pointer-events:none;position:relative;flex:none}
+.t.alt b{color:#b58c9d}
+.t.jetzt b{background:var(--pink);color:#fff;font-weight:700}
+.c{position:relative;flex:none;background:var(--hell);border-radius:5px;padding:1px 3px;font-size:12px;line-height:14px;font-weight:500;text-align:left}
+.c span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;hyphens:manual}
+.mehr{font-size:13px;line-height:16px;text-align:center;color:var(--pink);font-weight:700;pointer-events:none;position:relative}
+@media(min-width:700px){.c{font-size:14px;line-height:16px;padding:2px 6px}}
+</style>
+<main id="monate" tabindex="0" aria-label="Monate, seitlich wischen"></main>
+<footer><button id="stand">Abgleich</button></footer>
+</div>
+
+<style>
+#grund{position:fixed;inset:0;background:rgba(90,20,50,.42);display:grid;place-items:center;padding:8vh 20px}
+#grund[hidden]{display:none}
+#karte{background:#fff;border-radius:26px;width:100%;max-width:540px;min-height:min(56vh,440px);max-height:100%;overflow:auto;outline:0;display:flex;flex-direction:column}
+.kopf{background:var(--rosa);padding:22px 24px 18px}
+.kopf h2{margin:0;font-size:34px;line-height:1.08;font-weight:700;overflow-wrap:anywhere;hyphens:auto}
+.kopf p{margin:0 0 3px;font-size:18px;font-weight:500}
+.liste{padding:14px;display:grid;gap:10px}
+.liste button{background:var(--hell);border-radius:16px;padding:14px 16px;text-align:left;font-size:20px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.liste small{display:block;font-size:16px;font-weight:500;color:var(--pink);margin-bottom:2px}
+.leer{margin:auto;padding:40px 24px;font-size:20px;color:var(--leise)}
+.zeit{margin:auto;padding:30px 20px;text-align:center;font-size:clamp(26px,8.4vw,44px);font-weight:700;line-height:1.15;color:var(--pink)}
+.zeit small{display:block;font-size:18px;font-weight:500;color:var(--leise);margin-top:8px}
+.ganz{margin:0 24px 22px;min-height:48px;border-radius:24px;background:var(--hell);font-weight:600}
+.form{padding:20px 24px 24px;display:grid;gap:14px;font-size:17px}
+.form p{margin:0}
+.form input{font:16px/1.3 inherit;font-size:16px;width:100%;height:50px;border:2px solid var(--rosa);border-radius:14px;padding:0 14px;color:var(--ink);background:#fff}
+.form button{min-height:50px;border-radius:25px;background:var(--hell);font-weight:600}
+.form .stark{background:var(--pink);color:#fff}
+.form button:disabled{opacity:.5}
+.fehler{color:#a3123f;font-weight:600}.fehler:empty{display:none}
+</style>
+<div id="grund" hidden><div id="karte" role="dialog" aria-modal="true" aria-labelledby="kt" tabindex="-1"></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const TAGE=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const datum=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+let heute=new Date();heute=plus(heute,0);
+
+// Gespeicherte Daten: bleiben nur auf diesem Handy
+const lesen=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const merken=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+// Termin: {t: Titel, s: erster Tag, e: letzter Tag, von, bis}; ohne "von" ganztägig
+let termine=[],proTag={},letzter=0,laeuft=false,fehler='',wartet=false;
+const TAG=/^\d{4}-\d\d-\d\d$/,UHR=/^\d\d:\d\d$/;
+const pruefen=l=>l.filter(x=>x&&TAG.test(x.s)&&TAG.test(x.e)).map(x=>({t:String(x.t||'Ohne Titel'),s:x.s,e:x.e,von:UHR.test(x.von)?x.von:'',bis:UHR.test(x.bis)?x.bis:''}));
+function laden(){
+  try{const d=JSON.parse(lesen('mk-daten'));if(d){termine=pruefen(d.termine);letzter=d.zeit}}catch{}
+  proTag={};
+  const ende=key(new Date(heute.getFullYear()+1,heute.getMonth(),heute.getDate()));
+  for(const x of termine){let d=datum(x.s);if(d<heute)d=heute;for(;key(d)<=x.e&&key(d)<=ende;d=plus(d,1))(proTag[key(d)]??=[]).push(x)}
+  for(const k in proTag)proTag[k].sort((a,b)=>a.von.localeCompare(b.von));
+}
+
+const box=$('monate'),anzahl=13;
+const erster=i=>new Date(heute.getFullYear(),heute.getMonth()+i,1);
+let akt=0,ruhe=false;
+
+function zeichnen(){
+  const h=box.clientHeight,hoch=box.clientWidth>=700?38:32;
+  box.innerHTML=Array.from({length:anzahl},(_,i)=>{
+    const a=erster(i),vor=(a.getDay()+6)%7,n=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();
+    const wochen=Math.ceil((vor+n)/7),platz=h/wochen-34;
+    let s='';
+    for(let z=0;z<wochen*7;z++){
+      const nr=z-vor+1,we=z%7>4?' we':'';
+      if(nr<1||nr>n){s+=`<div class="t${we}"></div>`;continue}
+      const d=new Date(a.getFullYear(),a.getMonth(),nr),k=key(d),l=proTag[k]||[];
+      let zeig=Math.max(0,Math.floor(platz/hoch));
+      if(l.length>zeig)zeig=Math.max(0,Math.floor((platz-18)/hoch));
+      const rest=l.length-Math.min(zeig,l.length);
+      s+=`<div class="t${we}${d<heute?' alt':''}${+d===+heute?' jetzt':''}"><button class="tag" data-k="${k}" aria-label="${TAGE[d.getDay()]}, ${nr}. ${MONATE[d.getMonth()]}, ${l.length} Termine"></button><b aria-hidden="true">${nr}</b>`
+        +l.slice(0,zeig).map(x=>`<button class="c" data-k="${k}" data-i="${termine.indexOf(x)}"><span>${esc(x.t)}</span></button>`).join('')
+        +(rest?`<div class="mehr">+${rest}</div>`:'')+'</div>';
+    }
+    return `<section class="m" aria-label="${MONATE[a.getMonth()]} ${a.getFullYear()}">${s}</section>`;
+  }).join('');
+  box.scrollTo({left:akt*box.clientWidth,behavior:'instant'});
+  kopf();
+}
+function kopf(){
+  const a=erster(akt);
+  $('titel').innerHTML=`${MONATE[a.getMonth()]} <span>${a.getFullYear()}</span>`;
+  $('zur').disabled=akt===0;$('vor').disabled=akt===anzahl-1;
+  [...box.children].forEach((m,i)=>m.inert=i!==akt);
+}
+const sanft=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
+const geh=i=>{i=Math.max(0,Math.min(anzahl-1,i));box.scrollTo({left:i*box.clientWidth,behavior:Math.abs(i-akt)>1?'instant':sanft()})};
+box.addEventListener('scroll',()=>{if(ruhe)return;const i=Math.round(box.scrollLeft/box.clientWidth);if(i!==akt&&i>=0&&i<anzahl){akt=i;kopf()}});
+$('zur').onclick=()=>geh(akt-1);$('vor').onclick=()=>geh(akt+1);$('heute').onclick=()=>geh(0);
+
+const grund=$('grund'),karte=$('karte');let zurueck=null;
+const zeit=x=>x.von?`${x.von} – ${x.bis} Uhr`:'Ganztägig';
+const lang=d=>`${d.getDate()}. ${MONATE[d.getMonth()]}`;
+function auf(html,el){
+  const r=el.getBoundingClientRect();
+  if(grund.hidden){zurueck=el;history.pushState({karte:1},'')}
+  karte.innerHTML=html;grund.hidden=false;$('app').inert=true;karte.scrollTop=0;karte.focus();
+  if(sanft()==='smooth'){
+    const k=karte.getBoundingClientRect();
+    karte.animate([{transform:`translate(${r.x+r.width/2-k.x-k.width/2}px,${r.y+r.height/2-k.y-k.height/2}px) scale(${r.width/k.width},${r.height/k.height})`,opacity:.3},{transform:'none',opacity:1}],{duration:230,easing:'cubic-bezier(.2,.8,.3,1)'});
+  }
+}
+function tagAuf(k,el){
+  const d=datum(k),l=proTag[k]||[];
+  auf(`<div class="kopf"><p>${TAGE[d.getDay()]}</p><h2 id="kt">${lang(d)}</h2></div>`+(l.length
+    ?`<div class="liste">${l.map(x=>`<button data-k="${k}" data-i="${termine.indexOf(x)}"><small>${zeit(x)}</small>${esc(x.t)}</button>`).join('')}</div>`
+    :`<p class="leer">${d<heute?'Vergangene Termine werden nicht geladen':'Keine Termine'}</p>`),el);
+}
+function terminAuf(i,k,el){
+  const x=termine[i],d=datum(k);
+  auf(`<div class="kopf"><p>${TAGE[d.getDay()]}, ${lang(d)}</p><h2 id="kt">${esc(x.t)}</h2></div><div class="zeit">${zeit(x)}${x.s!==x.e?`<small>${lang(datum(x.s))} bis ${lang(datum(x.e))}</small>`:''}</div><button class="ganz" data-k="${k}">Ganzen Tag zeigen</button>`,el);
+}
+function zu(){if(!grund.hidden)history.back()}
+function schliessen(){if(grund.hidden)return;grund.hidden=true;$('app').inert=false;if(zurueck?.isConnected)zurueck.focus({preventScroll:true});if(wartet){wartet=false;laden();zeichnen()}}
+addEventListener('popstate',schliessen);if(history.state?.karte)history.replaceState(null,'');
+const tipp=e=>{const b=e.target.closest('[data-k]');if(b)b.dataset.i!==undefined?terminAuf(+b.dataset.i,b.dataset.k,b):tagAuf(b.dataset.k,b)};
+box.addEventListener('click',tipp);karte.addEventListener('click',tipp);
+grund.addEventListener('click',e=>{if(e.target===grund)zu()});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape')zu();
+  else if(grund.hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();geh(akt+(e.key==='ArrowRight'?1:-1))}
+});
+
+// Abgleich mit Google: nur lesen, höchstens stündlich beim Öffnen oder per Knopf
+const ADRESSE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+function stand(){
+  const d=new Date(letzter),uhr=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  $('stand').textContent=laeuft?'Termine werden geladen …':!lesen('mk-adresse')?'Noch nicht verbunden – hier tippen':(fehler?'Abgleich nicht möglich – ':'')+(letzter?`Stand: ${+plus(d,0)===+heute?'heute':lang(d)}, ${uhr} Uhr`:'hier tippen');
+}
+async function abgleichen(adresse=lesen('mk-adresse')){
+  if(laeuft||!adresse)return false;
+  laeuft=true;fehler='';stand();
+  try{
+    const a=await fetch(adresse,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(60000)});
+    const d=await a.json();
+    if(d.fehler)throw new Error(d.fehler);
+    if(!Array.isArray(d.termine))throw new Error('Unerwartete Antwort');
+    merken('mk-adresse',adresse);merken('mk-daten',JSON.stringify({zeit:Date.now(),termine:pruefen(d.termine)}));
+    if(!grund.hidden&&karte.querySelector('[data-k]')){wartet=true;letzter=Date.now()}else{laden();zeichnen()}
+  }catch(e){
+    fehler=!navigator.onLine?'Keine Internetverbindung.':e.name==='TimeoutError'?'Google antwortet gerade nicht. Bitte später noch einmal versuchen.':e instanceof TypeError||e instanceof SyntaxError?'Die Termine konnten nicht abgeholt werden. Prüfe die Adresse und ob beim Skript als Zugriff „Jeder“ eingestellt ist.':e.message;
+  }
+  laeuft=false;stand();return !fehler;
+}
+function einrichten(el){
+  auf(`<div class="kopf"><h2 id="kt">Google Kalender verbinden</h2></div><form class="form" id="form"><p>Füge hier die Adresse deines Google-Skripts ein. Sie endet auf /exec und bleibt nur auf diesem Handy.</p><input id="adr" type="url" autocomplete="off" aria-label="Adresse des Skripts" placeholder="https://script.google.com/…"><p class="fehler" id="f" role="alert"></p><button class="stark" id="ok">Verbinden</button></form>`,el);
+  $('form').onsubmit=async e=>{
+    e.preventDefault();const a=$('adr').value.trim();
+    if(!ADRESSE.test(a)){$('f').textContent='Das ist nicht die richtige Adresse. Sie beginnt mit https://script.google.com/macros/s/ und endet auf /exec.';return}
+    $('f').textContent='';$('ok').disabled=true;$('ok').textContent='Wird verbunden …';
+    const gut=await abgleichen(a);
+    if(!$('ok'))return;
+    if(gut)zu();else{$('f').textContent=fehler;$('ok').disabled=false;$('ok').textContent='Verbinden'}
+  };
+}
+$('stand').onclick=e=>{
+  const el=e.currentTarget;
+  if(!lesen('mk-adresse'))return einrichten(el);
+  auf(`<div class="kopf"><h2 id="kt">Abgleich</h2></div><div class="form"><p>${letzter?'Zuletzt: '+new Date(letzter).toLocaleString('de-DE',{dateStyle:'long',timeStyle:'short'})+' Uhr':'Noch kein Abgleich'}</p><p class="fehler">${esc(fehler)}</p><button class="stark" id="jetzt">Jetzt abgleichen</button><button id="aendern">Adresse ändern</button></div>`,el);
+  $('jetzt').onclick=()=>{zu();abgleichen()};
+  $('aendern').onclick=()=>einrichten(el);
+};
+function wach(){
+  if(document.hidden)return;
+  const n=plus(new Date(),0);
+  if(+n!==+heute){heute=n;akt=0;if(grund.hidden){laden();zeichnen()}else wartet=true}
+  stand();if(Date.now()-letzter>36e5)abgleichen();
+}
+document.addEventListener('visibilitychange',wach);addEventListener('online',wach);
+laden();
+const groesse=new ResizeObserver(()=>{ruhe=true;zeichnen();requestAnimationFrame(()=>requestAnimationFrame(()=>ruhe=false))});
+groesse.observe(box);
+wach();if(!lesen('mk-adresse'))einrichten($('stand'));
+navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{});
+}
+</script>
+</body>
+</html>
